@@ -97,7 +97,7 @@ UPDATE_PACKAGE "luci-app-harbor-file" "destan19/luci-app-harbor-file" "main"
 UPDATE_PACKAGE "linkease" "linkease/nas-packages" "master"
 UPDATE_PACKAGE "luci-app-linkease" "linkease/nas-packages-luci" "main"
 UPDATE_PACKAGE "luci-app-store" "linkease/istore" "main"
-UPDATE_PACKAGE "luci-theme-carbon" "mrjoechen/luci-theme-carbon" "main" "" "carbon"
+UPDATE_PACKAGE "luci-theme-carbon" "577090447/luci-theme-carbon" "main" "" "carbon"
 #更新软件包版本
 UPDATE_VERSION() {
 	local PKG_NAME=$1
