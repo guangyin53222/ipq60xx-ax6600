@@ -1,13 +1,26 @@
 # ==================== 主题 ====================
 CONFIG_PACKAGE_luci-theme-bootstrap=y
-CONFIG_PACKAGE_luci-theme-carbon=y
-CONFIG_PACKAGE_luci-theme-design=n
-CONFIG_PACKAGE_luci-theme-vantage=n
+CONFIG_PACKAGE_luci-theme-carbon=n
+# LuCI 应用
+CONFIG_PACKAGE_luci-app-zwrt-turboacc=y
+# 内核加速模块
+CONFIG_PACKAGE_kmod-nft-offload=y
+CONFIG_PACKAGE_kmod-tcp-bbr=y
 
-# ==================== Vantage 管理面板 ====================
-CONFIG_PACKAGE_luci-app-vantage=n
-CONFIG_PACKAGE_luci-app-vantage-aps=n
-CONFIG_PACKAGE_luci-app-vantage-traffic=n
+# 基础依赖（通常已随 luci 选中）
+CONFIG_PACKAGE_firewall4=y
+CONFIG_PACKAGE_ucode=y
+CONFIG_PACKAGE_ucode-mod-fs=y
+CONFIG_PACKAGE_ucode-mod-uci=y
+CONFIG_PACKAGE_rpcd-mod-ucode=y
+CONFIG_PACKAGE_nftables-json=y
+
+# =======luci-theme-maofan =========
+CONFIG_PACKAGE_maofan-data=y
+CONFIG_PACKAGE_maofan-stun=y
+CONFIG_PACKAGE_luci-app-maofan=y
+CONFIG_PACKAGE_luci-theme-maofan=y
+CONFIG_PACKAGE_nlbwmon=y
 
 # ==================== 设置向导 ====================
 CONFIG_PACKAGE_luci-app-netwizard=y
