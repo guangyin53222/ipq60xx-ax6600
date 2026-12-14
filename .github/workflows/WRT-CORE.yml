@@ -69,7 +69,7 @@ jobs:
       cache_key: ${{steps.clone-code.outputs.cache_key}}
     steps:
       - name: Checkout Projects
-        uses: actions/checkout@main
+        uses: actions/checkout@v4
 
       - name: Initialization Environment
         env:
@@ -133,8 +133,8 @@ jobs:
           echo "WRT_CACHE_KEY=$WRT_CACHE_PREFIX-$WRT_HASH" >> $GITHUB_ENV
           echo "cache_key=$WRT_CACHE_PREFIX-$WRT_HASH" >> "$GITHUB_OUTPUT"
 
-      # ========== 注入 files/ + 本地 package（athena-led 全家桶）+ 清理国内镜像源 ==========
-      - name: Inject Files & Local Packages
+      # ========== 注入 files/ + 清理国内镜像源 ==========
+      - name: Inject Files & Clean Mirrors
         run: |
           mkdir -p "$GITHUB_WORKSPACE/wrt"
 
@@ -147,21 +147,22 @@ jobs:
             echo "ℹ️ 未检测到 files/，跳过"
           fi
 
-          # 注入本地 package
-          for PKG in athena-led luci-app-athena-led; do
-            if [ -d "$GITHUB_WORKSPACE/package/$PKG" ]; then
-              mkdir -p "$GITHUB_WORKSPACE/wrt/package/$PKG"
-              rsync -a --delete "$GITHUB_WORKSPACE/package/$PKG/" "$GITHUB_WORKSPACE/wrt/package/$PKG/"
-              echo "✅ 本地包注入: $PKG"
-              if [ ! -f "$GITHUB_WORKSPACE/wrt/package/$PKG/Makefile" ]; then
-                echo "❌ ERROR: $PKG 缺 Makefile，源码不完整！"
-                ls -la "$GITHUB_WORKSPACE/wrt/package/$PKG"
-                exit 1
-              fi
-            else
-              echo "⚠️ 未检测到 package/$PKG，跳过"
-            fi
-          done
+          # ===== 本地 package 注入已禁用 =====
+          # for PKG in athena-led luci-app-athena-led; do
+          #   if [ -d "$GITHUB_WORKSPACE/package/$PKG" ]; then
+          #     mkdir -p "$GITHUB_WORKSPACE/wrt/package/$PKG"
+          #     rsync -a --delete "$GITHUB_WORKSPACE/package/$PKG/" "$GITHUB_WORKSPACE/wrt/package/$PKG/"
+          #     echo "✅ 本地包注入: $PKG"
+          #     if [ ! -f "$GITHUB_WORKSPACE/wrt/package/$PKG/Makefile" ]; then
+          #       echo "❌ ERROR: $PKG 缺 Makefile，源码不完整！"
+          #       ls -la "$GITHUB_WORKSPACE/wrt/package/$PKG"
+          #       exit 1
+          #     fi
+          #   else
+          #     echo "⚠️ 未检测到 package/$PKG，跳过"
+          #   fi
+          # done
+          # ===== 本地 package 注入已禁用 =====
 
           # GitHub Action 移除国内下载源
           PROJECT_MIRRORS_FILE="./scripts/projectsmirrors.json"
@@ -179,7 +180,7 @@ jobs:
       - name: Restore Build Cache
         id: cache-restore
         if: ${{ !inputs.WRT_TEST }}
-        uses: actions/cache/restore@main
+        uses: actions/cache/restore@v4
         with:
           key: ${{env.WRT_CACHE_KEY}}
           restore-keys: ${{env.WRT_CACHE_PREFIX}}-
@@ -201,11 +202,10 @@ jobs:
       - name: Update Feeds
         run: |
           cd ./wrt/
-
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      # ========== 锁 libwebsockets 4.5.8（必须在 defconfig 之前，防拉到冲突的 libwebsockets-23）==========
+      # ========== 锁 libwebsockets 4.5.8 ==========
       - name: Pin libwebsockets to 4.5.8 for ttyd
         run: |
           cd ./wrt/
@@ -219,12 +219,10 @@ jobs:
             echo "✗ libwebsockets Makefile not found!"
             exit 1
           fi
-      # ========== 锁版本结束 ==========
 
       - name: Custom Packages
         run: |
           cd ./wrt/
-
           $GITHUB_WORKSPACE/Scripts/Packages.sh
           $GITHUB_WORKSPACE/Scripts/Handles.sh
           $GITHUB_WORKSPACE/.github/scripts/prepare-i2c-tools.sh
@@ -248,21 +246,18 @@ jobs:
         if: ${{ !inputs.WRT_TEST }}
         run: |
           cd ./wrt/
-
           $GITHUB_WORKSPACE/.github/scripts/prepare-rust.sh
 
       - name: Download Packages
         if: ${{ !inputs.WRT_TEST }}
         run: |
           cd ./wrt/
-
           make download -j$(nproc)
 
       - name: Compile Firmware
         if: ${{ !inputs.WRT_TEST }}
         run: |
           cd ./wrt/
-
           mkdir -p $GITHUB_WORKSPACE/build-reports
           make -j$(nproc) BUILD_TIME_LOG="$GITHUB_WORKSPACE/build-reports/parallel.tsv" || \
             make -j1 V=s BUILD_TIME_LOG="$GITHUB_WORKSPACE/build-reports/serial.tsv"
@@ -272,13 +267,12 @@ jobs:
         continue-on-error: true
         run: |
           cd ./wrt/
-
           $GITHUB_WORKSPACE/.github/scripts/collect-build-reports.sh
 
       - name: Upload Build Reports
         if: ${{ !inputs.WRT_TEST && always() }}
         continue-on-error: true
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: build-reports-${{env.WRT_CONFIG}}-${{env.WRT_INFO}}-${{github.run_attempt}}
           path: ./build-reports/
@@ -286,7 +280,7 @@ jobs:
 
       - name: Save Build Cache
         if: ${{ !inputs.WRT_TEST && success() && steps.cache-restore.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@main
+        uses: actions/cache/save@v4
         with:
           key: ${{env.WRT_CACHE_KEY}}
           path: |
@@ -297,7 +291,6 @@ jobs:
       - name: Machine Information
         run: |
           cd ./wrt/
-
           echo "======================="
           lscpu | grep -E "name|Core|Thread"
           echo "======================="
@@ -308,7 +301,7 @@ jobs:
 
       - name: Package Firmware
         run: |
-          cd ./wrt/ && mkdir ./upload/
+          cd ./wrt/ && mkdir -p ./upload/
 
           cp -f ./.config ./upload/Config-"$WRT_CONFIG"-"$WRT_INFO"-"$WRT_BRANCH"-"$WRT_DATE".txt
 
@@ -319,19 +312,19 @@ jobs:
             find ./bin/targets/ -iregex ".*\(buildinfo\|json\|sha256sums\|packages\)$" -exec rm -rf {} +
 
             for FILE in $(find ./bin/targets/ -type f -iname "*$WRT_TARGET*") ; do
-              EXT=$(basename $FILE | cut -d '.' -f 2-)
-              NAME=$(basename $FILE | cut -d '.' -f 1 | grep -io "\($WRT_TARGET\).*")
+              EXT=$(basename "$FILE" | cut -d '.' -f 2-)
+              NAME=$(basename "$FILE" | cut -d '.' -f 1 | grep -io "\($WRT_TARGET\).*" || true)
+              [ -z "$NAME" ] && NAME=$(basename "$FILE" | cut -d '.' -f 1)
               NEW_FILE="$NAME"-"$WRT_INFO"-"$WRT_BRANCH"-"$WRT_WIFI"-"$WRT_DATE"."$EXT"
-              mv -f $FILE ./upload/$NEW_FILE
+              mv -f "$FILE" "./upload/$NEW_FILE"
             done
 
             find ./bin/targets/ -type f -exec mv -f {} ./upload/ \;
-
             make clean -j$(nproc)
           fi
 
       - name: Release Firmware
-        uses: softprops/action-gh-release@master
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{env.WRT_CONFIG}}-${{env.WRT_INFO}}-${{env.WRT_BRANCH}}-${{env.WRT_DATE}}
           files: ./wrt/upload/*.*
