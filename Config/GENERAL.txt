@@ -1,5 +1,5 @@
 # ==================== 主题 ====================
-CONFIG_PACKAGE_luci-theme-bootstrap=n
+CONFIG_PACKAGE_luci-theme-bootstrap=y
 CONFIG_PACKAGE_luci-theme-carbon=n
 # LuCI 应用
 CONFIG_PACKAGE_luci-app-zwrt-turboacc=y
