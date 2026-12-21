@@ -1,5 +1,4 @@
 # ==================== 主题 ====================
-CONFIG_PACKAGE_luci-theme-bootstrap=y
 CONFIG_PACKAGE_luci-theme-carbon=n
 # LuCI 应用
 CONFIG_PACKAGE_luci-app-zwrt-turboacc=y
@@ -22,6 +21,7 @@ CONFIG_PACKAGE_coreutils=y
 CONFIG_PACKAGE_jq=y
 
 # =======luci-theme-maofan =========
+CONFIG_PACKAGE_luci-theme-bootstrap=y
 CONFIG_PACKAGE_maofan-data=y
 CONFIG_PACKAGE_maofan-stun=y
 CONFIG_PACKAGE_luci-app-maofan=y
