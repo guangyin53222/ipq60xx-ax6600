@@ -64,10 +64,10 @@ CONFIG_PACKAGE_libwebsockets-mbedtls=n
 
 
 # ==================== 易有云 Linkease ====================
-CONFIG_PACKAGE_linkease=y
-CONFIG_PACKAGE_luci-app-linkease=y
-CONFIG_PACKAGE_luci-lib-linkeasefile=y
-CONFIG_PACKAGE_luci-i18n-linkease-zh-cn=y
+CONFIG_PACKAGE_linkease=n
+CONFIG_PACKAGE_luci-app-linkease=n
+CONFIG_PACKAGE_luci-lib-linkeasefile=n
+CONFIG_PACKAGE_luci-i18n-linkease-zh-cn=n
 
 # ==================== UPnP ====================
 CONFIG_PACKAGE_luci-app-upnp=y
