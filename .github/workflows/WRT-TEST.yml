@@ -28,7 +28,7 @@ on:
           - X86
           - TEST
       SOURCE:
-        default: 'VIKINGYFY/immortalwrt'
+        default: 'guangyin53222/immortalwrt'
         required: true
         type: choice
         options:
