@@ -104,7 +104,11 @@ UPDATE_PACKAGE "luci-app-zwrt-turboacc" "AA9skillz-BN/luci-app-zwrt-turboacc" "m
 UPDATE_PACKAGE "maofan" "huladabang/luci-theme-maofan" "main" "" "luci-theme-maofan luci-app-maofan maofan-data maofan-stun"
 # Tailscale LuCI 界面
 UPDATE_PACKAGE "luci-app-tailscale" "577090447/luci-app-tailscale" "main" "" "" "luci-app-tailscale"
+# 核心驱动
+UPDATE_PACKAGE "athena-led" "577090447/JDC-AX6600-Athena-LED-Controller" "main" "pkg" "athena-led"
 
+# LuCI 界面（同时清掉可能残留的旧 luci-app-athena-led）
+UPDATE_PACKAGE "luci-app-athena-led" "577090447/JDC-AX6600-Athena-LED-Controller" "main" "pkg" "luci-app-athena-led"
 
 # Migrate both imported packages and the real feed directories behind package/feeds.
 MIGRATE_RUST_PACKAGE_HELPERS() {
