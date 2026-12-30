@@ -32,7 +32,7 @@ on:
         required: true
         type: choice
         options:
-          - VIKINGYFY/immortalwrt
+          - guangyin53222/immortalwrt
           - immortalwrt/immortalwrt
       BRANCH:
         default: 'owrt'
