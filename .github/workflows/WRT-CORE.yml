@@ -137,6 +137,92 @@ jobs:
             mv -- "$PROJECT_MIRRORS_FILE.tmp" "$PROJECT_MIRRORS_FILE"
           fi
 
+      # ========== 注入 files/ + 本地 package（tailscale）==========
+      - name: Inject Files & Local Packages
+        run: |
+          set -euo pipefail
+
+          # 注入 files/
+          if [ -d "$GITHUB_WORKSPACE/files" ]; then
+            mkdir -p "$GITHUB_WORKSPACE/wrt/files"
+            rsync -a "$GITHUB_WORKSPACE/files/" "$GITHUB_WORKSPACE/wrt/files/"
+            echo "✅ files/ injected"
+          else
+            echo "ℹ️ 未检测到 files/，跳过"
+          fi
+
+          # 本地包目录：兼容 package / packages
+          PKG_BASE="$GITHUB_WORKSPACE/package"
+          [ -d "$PKG_BASE" ] || PKG_BASE="$GITHUB_WORKSPACE/packages"
+          echo "📦 PKG_BASE=$PKG_BASE"
+
+          # 架构判定：aarch64 系才注入 tailscale 内核包
+          WRT_T="$WRT_TARGET"; WRT_ST="$WRT_SUBTARGET"
+          case "$WRT_T-$WRT_ST" in
+            aarch64-*|arm64-*|rockchip-*|bcm27xx-*|sunxi-*|armsr-armv8) TS_KERNEL=1 ;;
+            mediatek-filogic*|mediatek-mt798*|ramips-mt798*) TS_KERNEL=1 ;;
+            qualcommax-ipq60xx|qualcommax-ipq807x|qualcommax-ipq50xx) TS_KERNEL=1 ;;
+            *) TS_KERNEL=0 ;;
+          esac
+          echo "WRT_TARGET=$WRT_T SUBTARGET=$WRT_ST TS_KERNEL=$TS_KERNEL"
+
+          # 界面包全架构注入；内核包仅 aarch64 注入
+          PKG_LIST="luci-app-tailscale"
+          [ "$TS_KERNEL" = "1" ] && PKG_LIST="$PKG_LIST tailscale"
+
+          for PKG in $PKG_LIST; do
+            if [ -d "$PKG_BASE/$PKG" ]; then
+              mkdir -p "$GITHUB_WORKSPACE/wrt/package/$PKG"
+              rsync -a --delete "$PKG_BASE/$PKG/" "$GITHUB_WORKSPACE/wrt/package/$PKG/"
+              echo "✅ 本地包注入: $PKG"
+              if [ ! -f "$GITHUB_WORKSPACE/wrt/package/$PKG/Makefile" ]; then
+                echo "❌ ERROR: $PKG 缺 Makefile，源码不完整！"
+                ls -la "$PKG_BASE/$PKG"
+                exit 1
+              fi
+            else
+              echo "⚠️ 未检测到 $PKG（$PKG_BASE/$PKG），跳过"
+            fi
+          done
+
+          # 网页上传会丢执行位，补回来
+          for P in tailscale luci-app-tailscale; do
+            D="$GITHUB_WORKSPACE/wrt/package/$P"
+            [ -d "$D" ] || continue
+            find "$D" -type f \( -name tailscaled -o -name "*.init" -o -name "*.sh" \) -exec chmod 0755 {} +
+            [ -d "$D/files/etc/init.d" ] && chmod 0755 "$D/files/etc/init.d/"* 2>/dev/null || true
+            [ -d "$D/files/usr/sbin" ] && chmod 0755 "$D/files/usr/sbin/"* 2>/dev/null || true
+            echo "✓ 执行位已修正: $P"
+          done
+
+          # tailscale：只用仓库自带二进制，不下载
+          BIN="$GITHUB_WORKSPACE/wrt/package/tailscale/files/usr/sbin/tailscaled"
+          TS_LN="$GITHUB_WORKSPACE/wrt/package/tailscale/files/usr/sbin/tailscale"
+
+          if [ "$TS_KERNEL" = "1" ]; then
+            if [ ! -f "$BIN" ]; then
+              echo "❌ TS_KERNEL=1 但缺少自带二进制: $BIN"
+              echo "   请把 aarch64 的 tailscaled 放到 package/tailscale/files/usr/sbin/"
+              exit 1
+            fi
+            ln -sf tailscaled "$TS_LN"
+            echo "--- tailscaled info ---"
+            file "$BIN" || true
+            sha256sum "$BIN" || true
+            if command -v readelf >/dev/null && ! readelf -h "$BIN" 2>/dev/null | grep -qi "AArch64"; then
+              echo "❌ tailscaled 不是 aarch64，与当前目标 $WRT_T/$WRT_ST 不匹配！"
+              exit 1
+            fi
+            echo "✅ tailscaled 校验通过 (aarch64, 自带二进制)"
+          else
+            echo "⚠️ 非 aarch64 目标（$WRT_T/$WRT_ST），跳过 tailscale 内核包"
+          fi
+
+          # 清掉 feeds 里同名上游 tailscale 包，避免 menuconfig 出现两个
+          rm -rf ./wrt/feeds/packages/net/tailscale
+          echo "✓ 已清理 feeds 上游同名 tailscale 包（若存在）"
+      # ========== 注入结束 ==========
+
       - name: Check Scripts
         run: |
           find ./ -maxdepth 3 -type f -iregex ".*\(txt\|sh\)$" -exec dos2unix {} \; -exec chmod +x {} \;
@@ -187,6 +273,16 @@ jobs:
           else
             cat $GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt $GITHUB_WORKSPACE/Config/GENERAL.txt >> .config
           fi
+
+          # tailscale：内核包仅 aarch64 勾选，界面包全架构
+          case "$WRT_TARGET-$WRT_SUBTARGET" in
+            aarch64-*|arm64-*|rockchip-*|bcm27xx-*|sunxi-*|armsr-armv8) echo "CONFIG_PACKAGE_tailscale=y" >> .config ;;
+            mediatek-filogic*|mediatek-mt798*|ramips-mt798*) echo "CONFIG_PACKAGE_tailscale=y" >> .config ;;
+            qualcommax-ipq60xx|qualcommax-ipq807x|qualcommax-ipq50xx) echo "CONFIG_PACKAGE_tailscale=y" >> .config ;;
+            *) echo "# CONFIG_PACKAGE_tailscale is not set" >> .config ;;
+          esac
+          echo "CONFIG_PACKAGE_luci-app-tailscale=y" >> .config
+          echo "CONFIG_PACKAGE_luci-i18n-tailscale-zh-cn=y" >> .config
 
           $GITHUB_WORKSPACE/Scripts/Settings.sh
           $GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh
