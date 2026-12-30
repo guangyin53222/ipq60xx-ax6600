@@ -90,6 +90,22 @@ UPDATE_PACKAGE "mt5700m" "LianXia233/luci-app-mt5700m" "main"
 UPDATE_PACKAGE "netmonitor" "LianXia233/luci-app-netmonitor" "main"
 UPDATE_PACKAGE "qmodem-generic" "LianXia233/luci-app-qmodem-generic" "main"
 
+# 过滤
+UPDATE_PACKAGE "open-app-filter" "destan19/OpenAppFilter" "master" "" "open-app-filter luci-app-oaf oaf"
+# 文件管理
+# UPDATE_PACKAGE "luci-app-harbor-file" "destan19/luci-app-harbor-file" "main"
+# 易有云 + iStore
+UPDATE_PACKAGE "linkease" "linkease/nas-packages" "master"
+UPDATE_PACKAGE "luci-app-linkease" "linkease/nas-packages-luci" "main"
+UPDATE_PACKAGE "luci-app-store" "linkease/istore" "main"
+# ====== TurboACC 网络加速中心 ======
+UPDATE_PACKAGE "luci-app-zwrt-turboacc" "AA9skillz-BN/luci-app-zwrt-turboacc" "main"
+# ========maofan 主题 =======
+UPDATE_PACKAGE "maofan" "guangyin53222/luci-theme-maofan" "main" "" "luci-theme-maofan luci-app-maofan maofan-data maofan-stun"
+# Tailscale LuCI 界面
+UPDATE_PACKAGE "luci-app-tailscale" "577090447/luci-app-tailscale" "main" "" "" "luci-app-tailscale"
+
+
 # Migrate both imported packages and the real feed directories behind package/feeds.
 MIGRATE_RUST_PACKAGE_HELPERS() {
 	local makefile
